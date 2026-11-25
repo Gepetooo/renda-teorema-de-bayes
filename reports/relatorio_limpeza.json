@@ -1,0 +1,138 @@
+{
+  "linhas_brutas": 48842,
+  "colunas_brutas": 15,
+  "linhas_limpas": 48786,
+  "colunas_limpas": 20,
+  "ausentes_antes": {
+    "age": 0,
+    "workclass": 2799,
+    "fnlwgt": 0,
+    "education": 0,
+    "education_num": 0,
+    "marital_status": 0,
+    "occupation": 2809,
+    "relationship": 0,
+    "race": 0,
+    "sex": 0,
+    "capital_gain": 0,
+    "capital_loss": 0,
+    "hours_per_week": 0,
+    "native_country": 857,
+    "income": 0
+  },
+  "parametros": {
+    "horas_p01": 8.0,
+    "horas_p99": 80.0
+  },
+  "etapas": [
+    {
+      "etapa": "Carregamento e união dos arquivos",
+      "afetados": "48842 registros",
+      "linhas_apos": 48842,
+      "justificativa": "adult.data (32.561) e adult.test (16.281) têm o mesmo esquema; unimos para aplicar a mesma limpeza a todos os registros e fazer uma divisão treino/teste estratificada própria.",
+      "impacto": "Base única de 48.842 registros e 15 atributos."
+    },
+    {
+      "etapa": "Remoção de espaços em branco",
+      "afetados": "439578 células",
+      "linhas_apos": 48842,
+      "justificativa": "Todas as categorias vêm com um espaço à esquerda (' Private'). Sem remover, 'Private' e ' Private' seriam categorias diferentes.",
+      "impacto": "Categorias passam a ser comparáveis e agrupáveis corretamente."
+    },
+    {
+      "etapa": "Unificação dos rótulos da variável alvo",
+      "afetados": "16281 registros",
+      "linhas_apos": 48842,
+      "justificativa": "No arquivo de teste a renda aparece como '>50K.' e '<=50K.' (com ponto). Eram 4 classes no total quando o correto são 2.",
+      "impacto": "Variável alvo binária e consistente: '<=50K' e '>50K'."
+    },
+    {
+      "etapa": "Conversão de '?' para valor ausente (NaN)",
+      "afetados": {
+        "workclass": 2799,
+        "occupation": 2809,
+        "native_country": 857
+      },
+      "linhas_apos": 48842,
+      "justificativa": "O dataset usa '?' como marcador de ausência. Convertê-lo em NaN permite que o pandas identifique e trate os ausentes explicitamente.",
+      "impacto": "Ausentes visíveis: workclass, occupation e native_country."
+    },
+    {
+      "etapa": "Conversão de tipos",
+      "afetados": "6 colunas numéricas, 9 categóricas",
+      "linhas_apos": 48842,
+      "justificativa": "Garante que atributos quantitativos sejam numéricos (int64) e os qualitativos sejam texto/categoria. Ao final, as colunas categóricas são convertidas para o tipo 'category'.",
+      "impacto": "Operações estatísticas corretas e menor uso de memória."
+    },
+    {
+      "etapa": "Remoção de duplicatas exatas",
+      "afetados": "52 registros removidos",
+      "linhas_apos": 48790,
+      "justificativa": "Registros idênticos em TODAS as 15 colunas (inclusive fnlwgt, um peso amostral quase único) são quase certamente repetições de coleta. Mantê-los inflaria as contagens usadas por Bayes e poderia vazar o mesmo registro para treino e teste. Obs.: sem a coluna fnlwgt haveria ~4.500 'duplicatas', mas pessoas diferentes podem ter o mesmo perfil — essas foram mantidas.",
+      "impacto": "Contagens e frequências sem viés de repetição."
+    },
+    {
+      "etapa": "Remoção de registros inconsistentes",
+      "afetados": "4 contraditórios + 0 fora de faixa",
+      "linhas_apos": 48786,
+      "justificativa": "Registros com relationship='Husband' e sex='Female' (ou 'Wife' e 'Male') são contraditórios segundo a codificação do Censo de 1994. Também verificamos faixas válidas (idade 17–90, horas 1–99, education_num 1–16, capital ≥ 0): nenhum registro fora de faixa.",
+      "impacto": "Remove ruído de digitação sem perder informação relevante."
+    },
+    {
+      "etapa": "Ausentes em workclass/occupation → categoria 'Desconhecido'",
+      "afetados": "2795 registros (+10 'Never-worked' → 'Sem ocupação')",
+      "linhas_apos": 48786,
+      "justificativa": "Os dois campos estão ausentes JUNTOS, e a taxa de renda >50K nesses registros é 9.5% contra 23.9% no geral: a ausência é informativa (não aleatória, MNAR). Imputar pela moda ('Private') distorceria essa categoria; excluir perderia 5,7% da base. Para quem nunca trabalhou, a ocupação 'não se aplica', então recebe 'Sem ocupação'.",
+      "impacto": "Nenhum registro descartado; o padrão 'sem informação de trabalho' vira um atributo útil."
+    },
+    {
+      "etapa": "Ausentes em native_country → imputação pela moda",
+      "afetados": "854 registros",
+      "linhas_apos": 48786,
+      "justificativa": "Apenas 1.8% da base, e a taxa de renda >50K nesses registros (25.8%) é praticamente igual à geral (23.9%), indicando ausência aleatória. A moda ('United-States') concentra ~90% dos registros, então o erro esperado da imputação é pequeno.",
+      "impacto": "Mantém os registros sem criar uma categoria artificial."
+    },
+    {
+      "etapa": "Outliers em hours_per_week → winsorização (P1–P99)",
+      "afetados": "773 valores limitados a [8, 80]",
+      "linhas_apos": 48786,
+      "justificativa": "Pela regra do IQR (Q1=40, Q3=45) seriam 'outliers' 13485 registros (28%) — o IQR é estreito porque metade das pessoas trabalha exatamente 40h, então a regra não serve aqui. Valores extremos (1h ou 99h) são possíveis, mas raros e pesam muito em modelos sensíveis à escala (Regressão Logística). Limitamos aos percentis 1 e 99.",
+      "impacto": "Reduz a influência de valores extremos sem descartar pessoas."
+    },
+    {
+      "etapa": "Outliers em capital_gain/capital_loss → transformação log(1+x)",
+      "afetados": "244 registros com capital_gain = 99.999 (valor-teto)",
+      "linhas_apos": 48786,
+      "justificativa": "~92% das pessoas têm ganho zero e poucos têm valores altíssimos (assimetria extrema). O valor 99.999 é um teto de codificação do Censo; 100% desses registros têm renda >50K, ou seja, é um sinal real e não erro, por isso NÃO foi removido. A transformação log(1+x) comprime a cauda e mantém zero como zero.",
+      "impacto": "Distribuição menos assimétrica e menor alavancagem dos extremos."
+    },
+    {
+      "etapa": "Outliers em age → mantidos",
+      "afetados": "54 registros com idade = 90 (teto)",
+      "linhas_apos": 48786,
+      "justificativa": "Pelo IQR, idades acima de 78 seriam outliers, mas são idades plausíveis (o Censo limita a 90). Removê-las excluiria idosos da análise. Na abordagem bayesiana a idade é discretizada em faixas (65+), o que já neutraliza o efeito dos extremos.",
+      "impacto": "Preserva um grupo real da população."
+    },
+    {
+      "etapa": "Remoção de colunas: fnlwgt e education",
+      "afetados": "2 colunas",
+      "linhas_apos": 48786,
+      "justificativa": "fnlwgt é um peso amostral do Censo (quantas pessoas o registro representa), não uma característica do indivíduo. education tem correspondência 1:1 com education_num (verificado), sendo redundante; mantemos a versão numérica e criamos uma versão agrupada.",
+      "impacto": "Evita redundância e atributos sem significado para a predição."
+    },
+    {
+      "etapa": "Engenharia de atributos",
+      "afetados": "9 novos atributos",
+      "linhas_apos": 48786,
+      "justificativa": "(a) faixa_etaria e faixa_horas: discretização necessária para o Bayes categórico; (b) escolaridade: 16 níveis agrupados em 8, juntando níveis raros (pré-escola a 12º ano); (c) movimentacao_capital: ganho e perda nunca ocorrem juntos (verificado), então viram uma única variável Nenhuma/Perda/Ganho<5mil/Ganho≥5mil; (d) estado_civil agrupado (7→5) e vínculo (8→6), unindo categorias raras como Married-AF-spouse (37) e Never-worked (10); (e) origem EUA/Outro (41 países, a maioria com <1% dos registros); (f) alvo_binario 0/1 para os modelos; (g) categorias traduzidas para português.",
+      "impacto": "Atributos mais informativos, com categorias de frequência suficiente para estimar P(X|C)."
+    },
+    {
+      "etapa": "Padronização (z-score) das variáveis numéricas",
+      "afetados": "idade, anos_estudo, horas_semana, log_ganho_capital, log_perda_capital",
+      "linhas_apos": 48786,
+      "justificativa": "Feita dentro do pipeline de ML (StandardScaler) e ajustada SOMENTE no conjunto de treino, para evitar vazamento de informação do teste. A Regressão Logística é sensível à escala (idade ~40 vs. log-capital ~0–11); a padronização deixa os coeficientes comparáveis e acelera a convergência. Random Forest e Bayes categórico não dependem de escala.",
+      "impacto": "Coeficientes comparáveis e otimização estável na Regressão Logística."
+    }
+  ]
+}
