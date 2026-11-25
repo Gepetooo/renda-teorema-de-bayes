@@ -14,7 +14,7 @@ Projeto de análise exploratória, probabilidade bayesiana e classificação sob
 
 ## Integrante
 
-- _Nome completo_ (projeto individual)
+- João Pedro Lopes Maués Batista (projeto individual)
 
 ## Como executar
 

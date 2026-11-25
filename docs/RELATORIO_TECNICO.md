@@ -1,6 +1,6 @@
 # Relatório Técnico — Renda anual e Teorema de Bayes
 
-**Integrante:** _Nome completo_ (projeto individual)
+**Integrante:** João Pedro Lopes Maués Batista
 **Repositório:** _link do GitHub_
 **Dataset:** Adult (Census Income) — UCI Machine Learning Repository — https://archive.ics.uci.edu/dataset/2/adult
 
