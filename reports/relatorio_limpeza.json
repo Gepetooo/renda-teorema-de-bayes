@@ -86,11 +86,11 @@
       "impacto": "Nenhum registro descartado; o padrão 'sem informação de trabalho' vira um atributo útil."
     },
     {
-      "etapa": "Ausentes em native_country → imputação pela moda",
+      "etapa": "Ausentes em native_country → mantidos como ausentes (ignorados)",
       "afetados": "854 registros",
       "linhas_apos": 48786,
-      "justificativa": "Apenas 1.8% da base, e a taxa de renda >50K nesses registros (25.8%) é praticamente igual à geral (23.9%), indicando ausência aleatória. A moda ('United-States') concentra ~90% dos registros, então o erro esperado da imputação é pequeno.",
-      "impacto": "Mantém os registros sem criar uma categoria artificial."
+      "justificativa": "Apenas 1.8% da base, e a taxa de renda >50K nesses registros (25.8%) é praticamente igual à geral (23.9%), indicando ausência aleatória. O país não entra nos modelos, então não há motivo para inventar um valor: o campo fica vazio e as análises de origem simplesmente desconsideram esses registros.",
+      "impacto": "Nenhum registro descartado e nenhum valor inventado."
     },
     {
       "etapa": "Outliers em hours_per_week → winsorização (P1–P99)",

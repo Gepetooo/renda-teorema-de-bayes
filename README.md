@@ -68,7 +68,7 @@ Os dados brutos já estão em `data/raw/`. Os arquivos gerados (`data/processed/
 
 ## Etapas do projeto
 
-1. **Tratamento e limpeza** (`src/limpeza.py`): remoção de espaços, unificação de rótulos do alvo (`>50K.` → `>50K`), `?` → NaN, conversão de tipos, remoção de 52 duplicatas e 4 registros contraditórios, ausentes tratados conforme o mecanismo de ausência (categoria "Desconhecido" vs. moda), winsorização de horas, log de capital, remoção de colunas redundantes, engenharia de 9 atributos e padronização z-score (no pipeline de ML). Cada etapa grava justificativa e impacto em `reports/relatorio_limpeza.json`.
+1. **Tratamento e limpeza** (`src/limpeza.py`): remoção de espaços, unificação de rótulos do alvo (`>50K.` → `>50K`), `?` → NaN, conversão de tipos, remoção de 52 duplicatas e 4 registros contraditórios, ausentes tratados conforme o mecanismo de ausência (categoria "Desconhecido" para trabalho e ocupação; país de origem mantido vazio e ignorado), winsorização de horas, log de capital, remoção de colunas redundantes, engenharia de 9 atributos e padronização z-score (no pipeline de ML). Cada etapa grava justificativa e impacto em `reports/relatorio_limpeza.json`.
 2. **Análise exploratória**: distribuições, correlação de Pearson (numéricas), V de Cramér (categóricas), taxas por categoria e interações.
 3. **Teorema de Bayes** (`src/bayes.py`): priori P(C), verossimilhanças P(xᵢ|C) por contagem com suavização de Laplace, evidência P(X) e posteriori P(C|X) — **somente Python puro** (`math`, `collections`). Nenhuma biblioteca de ML é usada no Bayes.
 4. **Classificação**: Regressão Logística e Random Forest (scikit-learn), avaliados com acurácia, precisão, recall, F1, ROC AUC, matriz de confusão, calibração e validação cruzada de 5 folds.

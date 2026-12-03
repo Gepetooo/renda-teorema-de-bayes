@@ -126,15 +126,14 @@ def limpar(df: pd.DataFrame, log: LogLimpeza | None = None):
 
     m_pais = df["native_country"].isna()
     taxa_pais = (df.loc[m_pais, "income"] == ">50K").mean()
-    moda_pais = df["native_country"].mode()[0]
     n_pais = int(m_pais.sum())
-    df.loc[m_pais, "native_country"] = moda_pais
     log.registrar(
-        "Ausentes em native_country → imputação pela moda", f"{n_pais} registros",
+        "Ausentes em native_country → mantidos como ausentes (ignorados)", f"{n_pais} registros",
         f"Apenas {n_pais / len(df):.1%} da base, e a taxa de renda >50K nesses registros ({taxa_pais:.1%}) é "
-        f"praticamente igual à geral ({taxa_geral:.1%}), indicando ausência aleatória. A moda "
-        f"('{moda_pais}') concentra ~90% dos registros, então o erro esperado da imputação é pequeno.",
-        "Mantém os registros sem criar uma categoria artificial.", len(df),
+        f"praticamente igual à geral ({taxa_geral:.1%}), indicando ausência aleatória. O país não entra nos "
+        f"modelos, então não há motivo para inventar um valor: o campo fica vazio e as análises de origem "
+        f"simplesmente desconsideram esses registros.",
+        "Nenhum registro descartado e nenhum valor inventado.", len(df),
     )
 
     q1, q3 = df["hours_per_week"].quantile([0.25, 0.75])
@@ -204,11 +203,12 @@ def limpar(df: pd.DataFrame, log: LogLimpeza | None = None):
     out["sexo"] = df["sex"].map(C.MAPA_SEXO)
     out["raca"] = df["race"].map(C.MAPA_RACA)
     out["origem"] = np.where(df["native_country"] == "United-States", "EUA", "Outro país")
+    out.loc[df["native_country"].isna(), "origem"] = np.nan
     out[C.ALVO] = df["income"]
     out["alvo_binario"] = (df["income"] == C.CLASSE_POSITIVA).astype(int)
     out["arquivo_origem"] = df["arquivo_origem"]
 
-    assert out.isna().sum().sum() == 0, "Ainda há valores ausentes após a limpeza"
+    assert out.drop(columns="origem").isna().sum().sum() == 0, "Ainda há valores ausentes após a limpeza"
     for c in ["escolaridade", "faixa_etaria", "faixa_horas", "movimentacao_capital", "estado_civil",
               "ocupacao", "vinculo", "sexo", "raca", "origem", C.ALVO]:
         out[c] = out[c].astype("category")
