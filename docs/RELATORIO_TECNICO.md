@@ -216,5 +216,19 @@ Pessoa de **40 anos**, **graduada**, **casada**, **profissional especializado**,
 - As **classes desbalanceadas** com limiar de 0,5 favorecem a classe majoritária. Ajustar o limiar ou usar pesos de classe pode aumentar o recall da RL e do RF.
 - A **hipótese ingênua** do Bayes é violada. Variantes como um Bayes com dependências entre pares de atributos (TAN) ou a calibração das probabilidades são extensões naturais.
 
+## 8. Ferramentas e uso de inteligência artificial
+
+O dashboard foi construído com **Streamlit**, com gráficos em Plotly. Declaro que utilizei uma ferramenta de inteligência artificial na busca por uma biblioteca diferente do Django para construir a interface; foi por meio dessa pesquisa que encontrei o Streamlit, escolhido por permitir montar um dashboard interativo de análise de dados diretamente em Python, sem a estrutura de views, rotas e templates que o Django exigiria.
+
+Declaro também que utilizei inteligência artificial na redação da maior parte dos textos presentes no front end do sistema, isto é, os títulos, descrições, legendas e explicações exibidos no dashboard.
+
+Utilizei ainda inteligência artificial para implementar a conexão entre o pipeline e o front end: o pipeline (`run_pipeline.py`) salva os resultados da limpeza e dos modelos em arquivos JSON (`reports/relatorio_limpeza.json` e `reports/metricas.json`), que o dashboard (`app.py`) lê para exibir as métricas e as etapas de tratamento sem precisar recalcular tudo a cada acesso.
+
+Por fim, utilizei inteligência artificial em algumas funções matemáticas do sistema, seja para encontrar uma biblioteca que facilitasse o cálculo, seja para construir a própria função:
+
+- **`cramers_v`** (`src/analise.py`): usei IA para construir a função que calcula o **V de Cramér** com NumPy e pandas: a tabela de contingência (`pd.crosstab`), as frequências esperadas por produto matricial, a estatística qui-quadrado e a normalização final.
+- **`metricas`** (`src/modelos.py`): usei IA para encontrar no **scikit-learn** (`sklearn.metrics`) as funções prontas de acurácia, precisão, recall, F1, AUC-ROC e matriz de confusão, em vez de implementar cada métrica manualmente.
+- **`calibracao`** (`src/analise.py`): usei IA para encontrar as funções `np.linspace` e `pd.cut`, que dividem as probabilidades previstas em faixas iguais e facilitam o cálculo da curva de calibração (Fig. 16).
+
 ---
 *Para reproduzir:* `pip install -r requirements.txt`, depois `python run_pipeline.py` e `streamlit run app.py`.
