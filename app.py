@@ -71,9 +71,8 @@ def estilo(fig, altura=380, legenda=True):
     return fig
 
 
-def grafico(fig, titulo, objetivo, altura=380, legenda=True):
+def grafico(fig, titulo, altura=380, legenda=True):
     st.markdown(f"##### {titulo}")
-    st.caption(f"🎯 **Objetivo analítico:** {objetivo}")
     st.plotly_chart(estilo(fig, altura, legenda), width="stretch", config={"displayModeBar": False})
 
 
@@ -108,28 +107,13 @@ def barras_taxa(t, col, horizontal=False, ref=None):
 
 
 st.title("📊 Renda anual e Teorema de Bayes")
-st.markdown(
-    "Dataset **Adult (Census Income)** — Censo dos EUA de 1994, "
-    f"[UCI Machine Learning Repository]({C.URL_DATASET}). "
-    "**Pergunta:** dadas as características de uma pessoa, qual a probabilidade de a renda anual "
-    "dela ser **maior que US$ 50 mil**?"
-)
 
 with st.sidebar:
-    st.header("Sobre o projeto")
-    st.markdown(
-        f"- **Registros (após limpeza):** {len(df):,}\n"
-        f"- **Variável alvo:** `renda` (≤50K / >50K)\n"
-        f"- **Priori P(>50K):** {pct(METR['priori']['>50K'])}\n"
-        f"- **Treino / teste:** {METR['n_treino']:,} / {METR['n_teste']:,}".replace(",", ".")
-    )
-    st.divider()
-    st.header("Filtros da Seção 1")
+    st.header("Filtros")
     f_sexo = st.multiselect("Sexo", sorted(df["sexo"].cat.categories), default=sorted(df["sexo"].cat.categories))
     f_idade = st.slider("Idade", 17, 90, (17, 90))
     f_vinc = st.multiselect("Vínculo de trabalho", sorted(df["vinculo"].cat.categories),
                             default=sorted(df["vinculo"].cat.categories))
-    st.caption("Os filtros afetam apenas os gráficos da Seção 1 (Análise dos Dados).")
 
 NOMES_ABAS = ["1 · Análise dos Dados", "2 · Classificação Probabilística",
               "3 · Desempenho dos Modelos", "Tratamento dos Dados"]
@@ -149,16 +133,6 @@ with abas[0]:
     k[2].metric("Idade mediana", f"{d['idade'].median():.0f} anos")
     k[3].metric("Jornada mediana", f"{d['horas_semana'].median():.0f} h/semana")
 
-    with st.expander("💡 Principais insights (base completa)", expanded=True):
-        st.markdown(f"""
-- **Desbalanceamento:** apenas {pct(df['alvo_binario'].mean())} das pessoas ganham >50K — essa é a probabilidade a priori. Um classificador que dissesse sempre "≤50K" já acertaria ~76%; por isso olhamos também precisão, recall e F1.
-- **Estado civil é o atributo mais associado à renda** (V de Cramér ≈ 0,45): {pct(df.loc[df.estado_civil=='Casado(a)','alvo_binario'].mean(),0)} dos casados ganham >50K contra {pct(df.loc[df.estado_civil=='Solteiro(a)','alvo_binario'].mean(),0)} dos solteiros. Parte disso é efeito da idade: solteiros são, em média, bem mais jovens.
-- **Escolaridade tem efeito crescente e quase monotônico:** de {pct(df.loc[df.anos_estudo<=8,'alvo_binario'].mean(),0)} (médio incompleto) a mais de 70% (doutorado / escola profissional).
-- **Idade tem efeito em "U invertido":** a renda alta é rara antes dos 25 anos, atinge o pico entre 45–54 e cai após os 65.
-- **Ganho de capital ≥ 5 mil é quase sinônimo de renda alta** ({pct(df.loc[df.movimentacao_capital=='Ganho ≥ 5 mil','alvo_binario'].mean(),0)}), mas atinge só ~5% das pessoas.
-- **Diferença entre sexos:** {pct(df.loc[df.sexo=='Masculino','alvo_binario'].mean(),0)} dos homens vs. {pct(df.loc[df.sexo=='Feminino','alvo_binario'].mean(),0)} das mulheres. Mesmo entre casados, a diferença persiste — reflexo de desigualdade histórica nos dados de 1994, não uma relação causal.
-""")
-
     st.subheader("Distribuições")
     c1, c2 = st.columns(2)
     with c1:
@@ -168,8 +142,7 @@ with abas[0]:
                                textposition="outside", cliponaxis=False,
                                hovertemplate="%{x}: %{y:,} registros<extra></extra>"))
         fig.update_yaxes(title="Registros", range=[0, cont.max() * 1.18])
-        grafico(fig, "Distribuição da variável alvo (renda anual)",
-                "medir o desbalanceamento entre as classes, que define as probabilidades a priori P(C).", legenda=False)
+        grafico(fig, "Distribuição da variável alvo (renda anual)", legenda=False)
     with c2:
         fig = go.Figure()
         for cl in C.CLASSES:
@@ -179,8 +152,7 @@ with abas[0]:
         fig.update_layout(barmode="overlay")
         fig.update_xaxes(title="Idade (anos)")
         fig.update_yaxes(title="Proporção dentro da classe", tickformat=".0%")
-        grafico(fig, "Distribuição da idade por classe de renda",
-                "comparar o formato da distribuição de idade (quantitativa) entre quem ganha ≤50K e >50K.")
+        grafico(fig, "Distribuição da idade por classe de renda")
 
     c1, c2 = st.columns(2)
     with c1:
@@ -190,7 +162,6 @@ with abas[0]:
                                  boxpoints=False, orientation="h"))
         fig.update_xaxes(title="Horas trabalhadas por semana")
         grafico(fig, "Horas trabalhadas por semana por classe de renda",
-                "verificar se a jornada (quantitativa) difere entre as classes — mediana, quartis e dispersão.",
                 legenda=False)
     with c2:
         var_q = st.selectbox("Variável qualitativa", ["vinculo", "raca", "origem", "faixa_horas", "faixa_etaria"],
@@ -207,29 +178,24 @@ with abas[0]:
         fig.update_traces(marker_line_width=0)
         fig.update_yaxes(title="Registros")
         grafico(fig, f"Frequência de {C.NOMES_AMIGAVEIS.get(var_q, var_q).lower()} por classe de renda",
-                "explorar a distribuição de uma variável qualitativa e a composição de renda em cada categoria.",
                 altura=340)
 
     st.subheader("Relações com a renda")
     c1, c2 = st.columns(2)
     with c1:
         t = A.taxa_por(d, "escolaridade", C.ORDEM_ESCOLARIDADE)
-        grafico(barras_taxa(t, "escolaridade", ref=taxa), "Proporção de renda >50K por nível de escolaridade",
-                "avaliar se a escolaridade (variável ordinal) aumenta a chance de renda alta.", legenda=False)
+        grafico(barras_taxa(t, "escolaridade", ref=taxa), "Proporção de renda >50K por nível de escolaridade", legenda=False)
     with c2:
         t = A.taxa_por(d, "estado_civil")
-        grafico(barras_taxa(t, "estado_civil", horizontal=True, ref=taxa), "Proporção de renda >50K por estado civil",
-                "identificar a variável qualitativa com maior separação entre as classes.", legenda=False)
+        grafico(barras_taxa(t, "estado_civil", horizontal=True, ref=taxa), "Proporção de renda >50K por estado civil", legenda=False)
 
     c1, c2 = st.columns(2)
     with c1:
         t = A.taxa_por(d, "ocupacao")
-        grafico(barras_taxa(t, "ocupacao", horizontal=True, ref=taxa), "Proporção de renda >50K por ocupação",
-                "ranquear as ocupações pela chance de renda alta.", altura=520, legenda=False)
+        grafico(barras_taxa(t, "ocupacao", horizontal=True, ref=taxa), "Proporção de renda >50K por ocupação", altura=520, legenda=False)
     with c2:
         t = A.taxa_por(d, "movimentacao_capital", C.ORDEM_CAPITAL)
-        grafico(barras_taxa(t, "movimentacao_capital", ref=taxa), "Proporção de renda >50K por movimentação de capital",
-                "avaliar o atributo criado na engenharia de atributos (ganho/perda de capital).", altura=250,
+        grafico(barras_taxa(t, "movimentacao_capital", ref=taxa), "Proporção de renda >50K por movimentação de capital", altura=250,
                 legenda=False)
         tc = A.taxa_cruzada(d, "estado_civil", "sexo")
         tc = tc.loc[tc.mean(axis=1).sort_values(ascending=False).index]
@@ -240,8 +206,7 @@ with abas[0]:
                                      hovertemplate=f"%{{x}} · {sx}<br>>50K: %{{y:.1%}}<extra></extra>"))
         fig.update_layout(barmode="group", bargroupgap=0.08)
         fig.update_yaxes(tickformat=".0%", title="Proporção >50K")
-        grafico(fig, "Proporção de renda >50K por sexo em cada estado civil",
-                "verificar se a diferença entre sexos persiste quando controlamos pelo estado civil.", altura=250)
+        grafico(fig, "Proporção de renda >50K por sexo em cada estado civil", altura=250)
 
     st.subheader("Correlações e associações")
     c1, c2 = st.columns(2)
@@ -254,8 +219,7 @@ with abas[0]:
                                    hovertemplate="%{y} × %{x}<br>r = %{z:.3f}<extra></extra>",
                                    colorbar=dict(title="r")))
         fig.update_yaxes(autorange="reversed")
-        grafico(fig, "Correlação de Pearson entre variáveis quantitativas e a renda",
-                "medir relações lineares entre as variáveis numéricas e com o alvo (0/1).", altura=430, legenda=False)
+        grafico(fig, "Correlação de Pearson entre variáveis quantitativas e a renda", altura=430, legenda=False)
     with c2:
         v = A.associacao_com_alvo(d)
         fig = go.Figure(go.Bar(y=v["atributo"], x=v["v_cramer"], orientation="h", marker_color=AZUL,
@@ -264,7 +228,6 @@ with abas[0]:
         fig.update_yaxes(autorange="reversed")
         fig.update_xaxes(title="V de Cramér (0 = nenhuma, 1 = total)", range=[0, v["v_cramer"].max() * 1.2])
         grafico(fig, "Associação de cada variável qualitativa com a renda (V de Cramér)",
-                "comparar a força de associação das variáveis categóricas com o alvo e justificar os preditores.",
                 altura=430, legenda=False)
 
     tc = A.taxa_cruzada(d, "escolaridade", "faixa_etaria", C.ORDEM_ESCOLARIDADE, C.ROTULOS_IDADE)
@@ -279,13 +242,9 @@ with abas[0]:
     fig.update_yaxes(autorange="reversed")
     fig.update_xaxes(title="Faixa etária")
     grafico(fig, "Proporção de renda >50K por escolaridade e faixa etária",
-            "observar a interação entre duas variáveis: o efeito da escolaridade cresce com a idade até ~54 anos.",
             altura=420, legenda=False)
 
 with abas[1]:
-    st.markdown("Informe as características de uma pessoa. O **Teorema de Bayes** (implementado à mão, sem "
-                "bibliotecas) calcula P(classe | características); **Regressão Logística** e **Random Forest** "
-                "dão uma segunda e terceira opinião.")
     cats = {c: sorted(df[c].cat.categories) for c in ["estado_civil", "ocupacao", "vinculo", "sexo"]}
     with st.form("entrada"):
         c1, c2, c3 = st.columns(3)
@@ -327,7 +286,7 @@ with abas[1]:
     if len(preds) == 1:
         st.success(f"Os três métodos concordam: **renda {preds.pop()}**.")
     else:
-        st.warning("Os métodos **discordam** — caso de fronteira. Veja as probabilidades abaixo.")
+        st.warning("Os métodos discordam.")
 
     c1, c2 = st.columns([3, 2])
     with c1:
@@ -345,7 +304,6 @@ with abas[1]:
         fig.update_xaxes(tickformat=".0%", range=[0, 1], title="Probabilidade")
         fig.update_yaxes(autorange="reversed")
         grafico(fig, "Comparação das probabilidades entre os três métodos",
-                "comparar visualmente quanto cada método acredita em cada classe para o registro informado.",
                 altura=300)
     with c2:
         razoes = []
@@ -359,7 +317,6 @@ with abas[1]:
         fig.add_vline(x=0, line_color=NEUTRO, line_width=1)
         fig.update_xaxes(title="log[P(x|>50K) / P(x|≤50K)]  (+ favorece >50K)")
         grafico(fig, "Quanto cada atributo pesa no Bayes",
-                "mostrar, para cada característica informada, para qual classe ela 'puxa' a probabilidade.",
                 altura=300, legenda=False)
 
     st.subheader("Teorema de Bayes passo a passo")
@@ -367,19 +324,16 @@ with abas[1]:
              r"P(X \mid C) \approx \prod_{i=1}^{8} P(x_i \mid C) \qquad "
              r"P(X) = \sum_{c} P(X \mid c)\,P(c)")
     st.markdown(
-        f"**1. Probabilidades a priori** (frequência de cada classe no treino, n = {bayes.n_total:,}):  \n".replace(",", ".")
+        "**1. Priori P(C)**  \n"
         + "  \n".join(f"P({c}) = {exp['contagem_classe'][c]:,} / {bayes.n_total:,} = **{exp['priori'][c]:.4f}**".replace(",", ".")
                       for c in bayes.classes))
-    st.markdown("**2. Verossimilhanças** de cada atributo, com suavização de Laplace "
-                "P(xᵢ|C) = (contagem(xᵢ, C) + 1) / (contagem(C) + Kᵢ):")
+    st.markdown("**2. Verossimilhanças P(xᵢ|C)**")
     passos = pd.DataFrame(exp["passos"])
     passos["atributo"] = passos["atributo"].map(C.NOMES_AMIGAVEIS)
     passos["razão P(x|>50K)/P(x|≤50K)"] = passos["P(x|>50K)"] / passos["P(x|<=50K)"]
     st.dataframe(passos.style.format({"P(x|<=50K)": "{:.4f}", "P(x|>50K)": "{:.4f}",
                                       "razão P(x|>50K)/P(x|≤50K)": "{:.2f}"}),
                  hide_index=True, width="stretch")
-    st.caption("Idade, horas e capital entram no Bayes já discretizados (faixas), pois a verossimilhança "
-               "é estimada por contagem de categorias.")
 
     tabela = pd.DataFrame({
         "Classe": bayes.classes,
@@ -388,30 +342,13 @@ with abas[1]:
         "P(X|C)·P(C)": [exp["conjunta"][c] for c in bayes.classes],
         "P(C|X) posteriori": [exp["posteriori"][c] for c in bayes.classes],
     })
-    st.markdown("**3. Produto, evidência e posteriori:**")
+    st.markdown("**3. Posteriori P(C|X)**")
     st.dataframe(tabela.style.format({"P(C) priori": "{:.4f}", "P(X|C) = Π P(xᵢ|C)": "{:.3e}",
                                       "P(X|C)·P(C)": "{:.3e}", "P(C|X) posteriori": "{:.2%}"}),
                  hide_index=True, width="stretch")
-    st.markdown(
-        f"Evidência P(X) = Σ P(X|c)·P(c) = {exp['conjunta']['<=50K']:.3e} + {exp['conjunta']['>50K']:.3e} "
-        f"= **{exp['evidencia']:.3e}**.  \n"
-        f"Logo, P(>50K | X) = {exp['conjunta']['>50K']:.3e} / {exp['evidencia']:.3e} = "
-        f"**{pct(exp['posteriori']['>50K'], 2)}**. "
-        f"(Conferência pelo cálculo em logaritmos, que evita underflow: {pct(exp['posteriori_log']['>50K'], 2)}.)"
-    )
-    st.info(
-        "**Interpretação:** a priori, sem saber nada sobre a pessoa, a chance de renda >50K é "
-        f"{pct(exp['priori']['>50K'])}. Cada característica multiplica essa crença pela razão de verossimilhança "
-        "(valores > 1 favorecem >50K). A posteriori é a crença **atualizada** depois de observar as características. "
-        "Atenção: o Bayes ingênuo supõe atributos independentes dada a classe; como idade, estado civil e "
-        "escolaridade são correlacionados, ele tende a 'contar a mesma evidência duas vezes' e produzir "
-        "probabilidades extremas (veja a calibração na Seção 3)."
-    )
+    st.markdown(f"P(X) = {exp['evidencia']:.3e}  ·  P(>50K | X) = **{pct(exp['posteriori']['>50K'], 2)}**")
 
 with abas[2]:
-    st.markdown(f"Os três métodos foram treinados com os **mesmos {METR['n_treino']:,} registros** e avaliados nos "
-                f"**mesmos {METR['n_teste']:,} registros de teste** (divisão 80/20 estratificada, semente 42). "
-                "Classe positiva: **>50K**.".replace(",", "."))
     nomes_met = {"acuracia": "Acurácia", "precisao": "Precisão", "recall": "Recall", "f1": "F1-score",
                  "roc_auc": "ROC AUC"}
     tm = pd.DataFrame({m: {nomes_met[k]: v for k, v in METR["teste"][m].items() if k in nomes_met} for m in METODOS}).T
@@ -427,8 +364,7 @@ with abas[2]:
                                  hovertemplate=f"{m}<br>%{{x}}: %{{y:.3f}}<extra></extra>"))
         fig.update_layout(barmode="group", bargroupgap=0.08)
         fig.update_yaxes(range=[0, 1], title="Valor")
-        grafico(fig, "Métricas de classificação no conjunto de teste",
-                "comparar os três métodos em acurácia, precisão, recall, F1 e AUC.")
+        grafico(fig, "Métricas de classificação no conjunto de teste")
     with c2:
         fig = go.Figure()
         for m in METODOS:
@@ -440,11 +376,9 @@ with abas[2]:
                                                                                  width=1), hoverinfo="skip"))
         fig.update_xaxes(title="Taxa de falsos positivos", range=[0, 1])
         fig.update_yaxes(title="Taxa de verdadeiros positivos", range=[0, 1.02])
-        grafico(fig, "Curvas ROC", "comparar a qualidade da ordenação das probabilidades em todos os limiares.")
+        grafico(fig, "Curvas ROC")
 
     st.markdown("##### Matrizes de confusão (conjunto de teste)")
-    st.caption("🎯 **Objetivo analítico:** ver o tipo de erro de cada método — falsos positivos (previu >50K, era ≤50K) "
-               "e falsos negativos (previu ≤50K, era >50K).")
     cols = st.columns(3)
     for col, m in zip(cols, METODOS):
         mc = np.array(METR["teste"][m]["matriz_confusao"])
@@ -475,14 +409,11 @@ with abas[2]:
                                                    f"n = %{{customdata:,}}<extra></extra>"))
         fig.update_xaxes(title="Probabilidade prevista de >50K", tickformat=".0%", range=[0, 1])
         fig.update_yaxes(title="Proporção real de >50K", tickformat=".0%", range=[0, 1.02])
-        grafico(fig, "Calibração: a probabilidade prevista corresponde à frequência real?",
-                "avaliar a confiabilidade das probabilidades (não só das classes) de cada método.", altura=420)
+        grafico(fig, "Calibração: a probabilidade prevista corresponde à frequência real?", altura=420)
     with c2:
         cv = pd.DataFrame({m: {nomes_met[k]: f"{v['media']:.3f} ± {v['desvio']:.3f}"
                                for k, v in METR["cv"][m].items()} for m in METODOS}).T
         st.markdown("##### Validação cruzada estratificada (5 folds)")
-        st.caption("🎯 **Objetivo analítico:** confirmar que as diferenças não são fruto de uma divisão treino/teste "
-                   "específica. Valores: média ± desvio-padrão nos 5 folds.")
         st.dataframe(cv, width="stretch")
         st.markdown("##### Concordância entre as predições (teste)")
         st.dataframe(pd.DataFrame({"Par": list(METR["concordancia"]),
@@ -498,8 +429,7 @@ with abas[2]:
                                hovertemplate="%{y}<br>Importância: %{x:.3f}<extra></extra>"))
         fig.update_yaxes(autorange="reversed")
         fig.update_xaxes(title="Redução média de impureza (Gini)")
-        grafico(fig, "Random Forest: 12 atributos mais importantes",
-                "entender em quais atributos a floresta se apoia para decidir.", altura=420, legenda=False)
+        grafico(fig, "Random Forest: 12 atributos mais importantes", altura=420, legenda=False)
     with c2:
         coef = pd.Series(METR["coef_rl"])
         coef.index = [i.split("__", 1)[1] for i in coef.index]
@@ -509,17 +439,9 @@ with abas[2]:
                                hovertemplate="%{y}<br>Coeficiente: %{x:.3f}<extra></extra>"))
         fig.add_vline(x=0, line_color=NEUTRO, line_width=1)
         fig.update_xaxes(title="Coeficiente (log-odds; numéricas padronizadas)")
-        grafico(fig, "Regressão Logística: 12 maiores coeficientes",
-                "ver a direção (+ favorece >50K) e a força de cada atributo no modelo linear.", altura=420,
+        grafico(fig, "Regressão Logística: 12 maiores coeficientes", altura=420,
                 legenda=False)
 
-    st.info(
-        "**Leitura:** o Random Forest tem a maior acurácia, precisão e AUC; o Bayes manual tem o **maior recall** "
-        "(encontra ~70% das pessoas com renda >50K, contra ~57% dos outros) e F1 equivalente ao RF, ao custo de mais "
-        "falsos positivos. A curva de calibração mostra que o Bayes é **excessivamente confiante** nas faixas altas — "
-        "consequência direta da hipótese de independência entre atributos correlacionados. Os três métodos concordam "
-        f"em {pct(METR['concordancia']['os três'], 0)} dos casos de teste."
-    )
 
 with abas[3]:
     c = st.columns(4)
@@ -535,14 +457,15 @@ with abas[3]:
                            textposition="outside", cliponaxis=False,
                            hovertemplate="%{y}: %{x:,} ausentes<extra></extra>"))
     fig.update_xaxes(title="Registros com '?'", range=[0, max(aus.values()) * 1.3])
-    grafico(fig, "Valores ausentes por coluna no dataset bruto",
-            "dimensionar o problema de dados faltantes antes do tratamento.", altura=220, legenda=False)
+    grafico(fig, "Valores ausentes por coluna no dataset bruto", altura=220, legenda=False)
 
-    st.subheader("Etapas de tratamento (em ordem de execução)")
-    for i, e in enumerate(LIMP["etapas"], 1):
-        with st.expander(f"{i}. {e['etapa']} — {e['afetados'] if isinstance(e['afetados'], str) else e['afetados']}"):
-            st.markdown(f"**Por quê:** {e['justificativa']}\n\n**Impacto esperado:** {e['impacto']}\n\n"
-                        f"Registros após a etapa: {e['linhas_apos']:,}".replace(",", "."))
+    st.subheader("Etapas de tratamento")
+    st.dataframe(pd.DataFrame({
+        "Etapa": [e["etapa"] for e in LIMP["etapas"]],
+        "Afetados": [", ".join(f"{k} {v:,}".replace(",", ".") for k, v in e["afetados"].items())
+                     if isinstance(e["afetados"], dict) else str(e["afetados"]) for e in LIMP["etapas"]],
+        "Registros após": [e["linhas_apos"] for e in LIMP["etapas"]],
+    }), hide_index=True, width="stretch")
 
     st.subheader("Amostra dos dados tratados")
     st.dataframe(df.sample(15, random_state=1).drop(columns=["arquivo_origem"]), hide_index=True, width="stretch")

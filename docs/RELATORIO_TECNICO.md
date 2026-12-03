@@ -29,7 +29,7 @@
 
 ## 3. Tratamentos aplicados
 
-Todo o tratamento está em `src/limpeza.py`. Cada etapa grava em `reports/relatorio_limpeza.json` quantos registros afetou, a justificativa e o impacto esperado; esse log também aparece no dashboard, na aba *Tratamento dos Dados*.
+Todo o tratamento está em `src/limpeza.py`. Cada etapa grava em `reports/relatorio_limpeza.json` quantos registros afetou, a justificativa e o impacto esperado; as etapas e quantos registros cada uma afetou também aparecem no dashboard, na aba *Tratamento dos Dados*.
 
 ![Ausentes](../reports/figuras/fig01_ausentes.png)
 
