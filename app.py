@@ -15,7 +15,8 @@ from src.modelos import METODOS, carregar_modelos, registro_novo
 st.set_page_config(page_title="Renda & Teorema de Bayes", page_icon="📊", layout="wide")
 
 AZUL, LARANJA, VERDE = C.COR_CLASSE["<=50K"], C.COR_CLASSE[">50K"], "#1baf7a"
-FONTE = dict(family="Inter, Segoe UI, sans-serif", size=13, color=C.TEXTO_PRIMARIO)
+FONTE = dict(family="Inter, Segoe UI, sans-serif", size=13)
+NEUTRO = "#8a8984"
 
 
 def garantir_artefatos():
@@ -61,12 +62,12 @@ LIMP = json_relatorio("relatorio_limpeza.json")
 
 def estilo(fig, altura=380, legenda=True):
     fig.update_layout(
-        template="plotly_white", height=altura, font=FONTE, margin=dict(l=10, r=10, t=30, b=10),
+        height=altura, font=FONTE, margin=dict(l=10, r=10, t=30, b=10),
         showlegend=legenda, legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0, title=None),
-        hoverlabel=dict(bgcolor="white", font_size=13), bargap=0.25,
+        hoverlabel=dict(font_size=13), bargap=0.25,
     )
-    fig.update_xaxes(gridcolor=C.GRADE, linecolor=C.GRADE, zeroline=False)
-    fig.update_yaxes(gridcolor=C.GRADE, linecolor=C.GRADE, zeroline=False)
+    fig.update_xaxes(zeroline=False)
+    fig.update_yaxes(zeroline=False)
     return fig
 
 
@@ -91,7 +92,7 @@ def barras_taxa(t, col, horizontal=False, ref=None):
         fig.update_yaxes(autorange="reversed")
         fig.update_xaxes(tickformat=".0%", title="Proporção com renda >50K", range=[0, t["taxa"].max() * 1.18])
         if ref is not None:
-            fig.add_vline(x=ref, line_dash="dash", line_color=C.TEXTO_SECUNDARIO,
+            fig.add_vline(x=ref, line_dash="dash", line_color=NEUTRO,
                           annotation_text=f"média {pct(ref, 0)}", annotation_position="top")
     else:
         fig = go.Figure(go.Bar(x=rot, y=t["taxa"], marker_color=LARANJA,
@@ -99,10 +100,10 @@ def barras_taxa(t, col, horizontal=False, ref=None):
                                customdata=custom, hovertemplate=hover))
         titulo_y = "Proporção com renda >50K"
         if ref is not None:
-            fig.add_hline(y=ref, line_dash="dash", line_color=C.TEXTO_SECUNDARIO)
+            fig.add_hline(y=ref, line_dash="dash", line_color=NEUTRO)
             titulo_y += f"<br><sup>tracejado = média ({pct(ref, 0)})</sup>"
         fig.update_yaxes(tickformat=".0%", title=titulo_y, range=[0, t["taxa"].max() * 1.18])
-    fig.update_traces(marker_line_width=0, textfont_color=C.TEXTO_PRIMARIO, cliponaxis=False)
+    fig.update_traces(marker_line_width=0, cliponaxis=False)
     return fig
 
 
@@ -203,7 +204,7 @@ with abas[0]:
                 fig.add_trace(go.Bar(x=tab.index.astype(str), y=tab[cl], name=cl, marker_color=C.COR_CLASSE[cl],
                                      hovertemplate=f"%{{x}}<br>{cl}: %{{y:,}}<extra></extra>"))
         fig.update_layout(barmode="stack")
-        fig.update_traces(marker_line_color="white", marker_line_width=2)
+        fig.update_traces(marker_line_width=0)
         fig.update_yaxes(title="Registros")
         grafico(fig, f"Frequência de {C.NOMES_AMIGAVEIS.get(var_q, var_q).lower()} por classe de renda",
                 "explorar a distribuição de uma variável qualitativa e a composição de renda em cada categoria.",
@@ -338,8 +339,8 @@ with abas[1]:
                                  textposition="inside", insidetextanchor="middle", textfont_color="white",
                                  hovertemplate=f"%{{y}}<br>P({cl}) = %{{x:.1%}}<extra></extra>"))
         fig.update_layout(barmode="stack")
-        fig.update_traces(marker_line_color="white", marker_line_width=2)
-        fig.add_vline(x=0.5, line_dash="dash", line_color=C.TEXTO_SECUNDARIO,
+        fig.update_traces(marker_line_width=0)
+        fig.add_vline(x=0.5, line_dash="dash", line_color=NEUTRO,
                       annotation_text="limiar 50%", annotation_position="top")
         fig.update_xaxes(tickformat=".0%", range=[0, 1], title="Probabilidade")
         fig.update_yaxes(autorange="reversed")
@@ -355,7 +356,7 @@ with abas[1]:
         fig = go.Figure(go.Bar(y=[r[0] for r in razoes], x=[r[1] for r in razoes], orientation="h",
                                marker_color=[LARANJA if r[1] > 0 else AZUL for r in razoes],
                                hovertemplate="%{y}<br>log[P(x|>50K)/P(x|≤50K)] = %{x:.2f}<extra></extra>"))
-        fig.add_vline(x=0, line_color=C.TEXTO_SECUNDARIO, line_width=1)
+        fig.add_vline(x=0, line_color=NEUTRO, line_width=1)
         fig.update_xaxes(title="log[P(x|>50K) / P(x|≤50K)]  (+ favorece >50K)")
         grafico(fig, "Quanto cada atributo pesa no Bayes",
                 "mostrar, para cada característica informada, para qual classe ela 'puxa' a probabilidade.",
@@ -414,7 +415,7 @@ with abas[2]:
     nomes_met = {"acuracia": "Acurácia", "precisao": "Precisão", "recall": "Recall", "f1": "F1-score",
                  "roc_auc": "ROC AUC"}
     tm = pd.DataFrame({m: {nomes_met[k]: v for k, v in METR["teste"][m].items() if k in nomes_met} for m in METODOS}).T
-    st.dataframe(tm.style.format("{:.3f}").highlight_max(axis=0, props="font-weight:bold; background-color:#e6f0fb"),
+    st.dataframe(tm.style.format("{:.3f}").highlight_max(axis=0, props="font-weight:bold; background-color:rgba(42, 120, 214, 0.25)"),
                  width="stretch")
 
     c1, c2 = st.columns(2)
@@ -435,7 +436,7 @@ with abas[2]:
             fig.add_trace(go.Scatter(x=r["fpr"], y=r["tpr"], name=f"{m} (AUC {METR['teste'][m]['roc_auc']:.3f})",
                                      line=dict(color=C.COR_METODO[m], width=2),
                                      hovertemplate=f"{m}<br>FPR %{{x:.2f}} · TPR %{{y:.2f}}<extra></extra>"))
-        fig.add_trace(go.Scatter(x=[0, 1], y=[0, 1], name="Aleatório", line=dict(color=C.TEXTO_SECUNDARIO, dash="dash",
+        fig.add_trace(go.Scatter(x=[0, 1], y=[0, 1], name="Aleatório", line=dict(color=NEUTRO, dash="dash",
                                                                                  width=1), hoverinfo="skip"))
         fig.update_xaxes(title="Taxa de falsos positivos", range=[0, 1])
         fig.update_yaxes(title="Taxa de verdadeiros positivos", range=[0, 1.02])
@@ -464,11 +465,11 @@ with abas[2]:
         pred = predicoes_teste()
         fig = go.Figure()
         fig.add_trace(go.Scatter(x=[0, 1], y=[0, 1], name="Calibração perfeita",
-                                 line=dict(color=C.TEXTO_SECUNDARIO, dash="dash", width=1), hoverinfo="skip"))
+                                 line=dict(color=NEUTRO, dash="dash", width=1), hoverinfo="skip"))
         for m in METODOS:
             cal = A.calibracao(pred["alvo_binario"], pred[f"p_{m}"])
             fig.add_trace(go.Scatter(x=cal["previsto"], y=cal["observado"], name=m, mode="lines+markers",
-                                     marker=dict(size=8, line=dict(color="white", width=2)),
+                                     marker=dict(size=8),
                                      line=dict(color=C.COR_METODO[m], width=2), customdata=cal["n"],
                                      hovertemplate=f"{m}<br>Previsto %{{x:.0%}} · Real %{{y:.0%}}<br>"
                                                    f"n = %{{customdata:,}}<extra></extra>"))
@@ -506,7 +507,7 @@ with abas[2]:
         fig = go.Figure(go.Bar(y=coef.index, x=coef.values, orientation="h",
                                marker_color=[LARANJA if v > 0 else AZUL for v in coef.values],
                                hovertemplate="%{y}<br>Coeficiente: %{x:.3f}<extra></extra>"))
-        fig.add_vline(x=0, line_color=C.TEXTO_SECUNDARIO, line_width=1)
+        fig.add_vline(x=0, line_color=NEUTRO, line_width=1)
         fig.update_xaxes(title="Coeficiente (log-odds; numéricas padronizadas)")
         grafico(fig, "Regressão Logística: 12 maiores coeficientes",
                 "ver a direção (+ favorece >50K) e a força de cada atributo no modelo linear.", altura=420,
